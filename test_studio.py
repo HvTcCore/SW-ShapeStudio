@@ -18,6 +18,27 @@ def components(raw):
 
 
 class TestVehicleXML(unittest.TestCase):
+    def test_static_mesh(self):
+        import struct
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root/'data'/'definitions'
+            folder.mkdir(parents=True)
+            (root/'meshes').mkdir()
+            header = struct.pack('<4sHHHI',b'mesh',7,1,3,19)
+            points = b''.join(struct.pack('<3f16x',*p) for p in
+                              [(0,0,0),(.125,0,0),(0,-.25,0)])
+            for name,end in [('part',2),('invalid',3),('missing',None)]:
+                (folder/(name+'.xml')).write_text(f'<definition mesh_data_name="meshes/{name}.mesh"/>')
+                if end is not None:
+                    data = header+points+struct.pack('<I3H',3,0,1,end)
+                    (root/'meshes'/(name+'.mesh')).write_bytes(data)
+            mesh = blocks.component_mesh(folder,'part')
+            self.assertEqual(mesh['vertices'],[[0,0,0],[1,0,0],[0,-2,0]])
+            self.assertEqual(mesh['indices'],(0,1,2))
+            self.assertIsNone(blocks.component_mesh(folder,'invalid'))
+            self.assertIsNone(blocks.component_mesh(folder,'missing'))
+
     def test_numeric_attributes(self):
         prefix = (b'<vehicle><bodies><body><initial_local_transform 00="1" 01="0"/>'
                   b'<local_transform 22 = "1" 33="1"/><components>')
@@ -62,6 +83,117 @@ class TestStudio(unittest.TestCase):
         self.v = Vehicle(self.raw)
         self.opts = dict(body=0,axis='x',center=0,autoCenter=True,anchor=[],action='run',
                          mode='both',trials=60,weight=10,unpaired=.5,single_cost=.25,seed=42)
+
+    def test_stretched_hud(self):
+        raw = (b'<vehicle><bodies><body unique_id="94"><components>'
+               b'<c d="monitor_hud_1" t="6"><o r="1,0,-5,-1,1,0,1,0,0">'
+               b'<vp x="1" y="20" z="70"/></o></c></components></body></bodies></vehicle>')
+        v = Vehicle(raw)
+        out = []
+        flags = dict(unmirror=True,cubes=True,signs=True,weightBlocks=True)
+        v.run(dict(self.opts,action='clean',blocks=flags),out.append,threading.Event())
+        model = out[0]['model']
+        shape, = model['visuals']
+        self.assertEqual(shape['center'],(1,20,70))
+        self.assertEqual(shape['axes'],[.5,0,-2.5,.5,-.5,0,-.5,0,0])
+        self.assertEqual(shape['mesh'],'monitor_hud_1')
+        self.assertTrue(model['meshes'][shape['mesh']]['indices'])
+        self.assertEqual(v.export(),raw)
+
+    def test_visual_wedge(self):
+        raw = (b'<vehicle><bodies><body unique_id="999666"><components>'
+               b'<c d="02_wedge" t="4"><o r="0,-1,0,0,0,-17,19,0,0">'
+               b'<vp x="15" y="20" z="17"/></o></c></components></body></bodies></vehicle>')
+        v = Vehicle(raw)
+        scene = studio.Assembly(v,0,True)
+        shape, = scene.info['visuals']
+        self.assertEqual(shape['center'],[15,20,17])
+        self.assertEqual(shape['axes'],[0,-.5,0,0,0,-8.5,-9.5,0,0])
+        self.assertEqual(shape['cut'],[0,1,-1,0])
+        self.assertEqual(len(scene.info['points']),1)
+        self.assertEqual(v.export(),raw)
+
+    def test_visual_shapes(self):
+        folder = find_defs()
+        table = f2.shape_table(folder)
+        for name in blocks.CUBES|blocks.SLOPES|blocks.ASYMMETRIC:
+            c = ET.fromstring(f'<c d="{name}"><o r="2,1,0,0,1,0,0,0,3"/></c>')
+            shape, = blocks.visual_blocks([c],folder,table,[[(0,0,0)]])
+            if name in blocks.CUBES:
+                self.assertEqual(shape['cut'],[])
+                continue
+            n = shape['cut'][:3]
+            k = shape['cut'][3]
+            self.assertLess(abs(k),sum(map(abs,n)))
+            if name=='05_wedge_2':
+                self.assertEqual(shape['center'],[0,0,-1.5])
+                self.assertEqual(shape['axes'],[1,.5,0,0,.5,0,0,0,3])
+                self.assertEqual(shape['cut'],[0,2,-2,0])
+
+    def test_stretched_wedges(self):
+        raw = (b'<vehicle><bodies><body unique_id="1916"><components>'
+               b'<c d="02_wedge"><o r="-1,0,0,0,-1,0,0,0,5"><vp x="-8" y="6" z="-17"/></o></c>'
+               b'<c d="02_wedge" t="1"><o r="-1,0,0,0,-1,0,0,0,5"><vp x="8" y="6" z="-17"/></o></c>'
+               b'</components></body></bodies></vehicle>')
+        v = Vehicle(raw)
+        out = []
+        v.run(dict(self.opts,action='view',whole=True),out.append,threading.Event())
+        model = out[0]['model']
+        self.assertFalse(model['skipped'])
+        self.assertEqual(len(model['approx']),2)
+        for i,item in enumerate(model['approx']):
+            self.assertEqual(item['methods'],['affine'])
+            self.assertEqual(item['owner'],i)
+            self.assertEqual(item['uid'],'1916')
+        self.assertEqual(model['points'][0][3:],[0,-5,-1,0])
+        self.assertEqual(v.export(),raw)
+
+    def test_grid_proxy(self):
+        for matrix in [(0,)*9,(1,0,0,0,20,0,0,0,20)]:
+            normal,k,method = f2.affine_cut((0,2,-1),1,matrix)
+            self.assertEqual(method,'proxy')
+            self.assertLess(abs(k),sum(map(abs,normal)))
+
+    def test_missing_definition(self):
+        unknown = (b'<c d="01_mod_unknown" t="1"><o sc="6" custom_name="Keep this">'
+                   b'<vp x="1"/><logic_slots><slot/></logic_slots></o></c>')
+        raw = self.raw.replace(b'<c><o/></c>',unknown+b'<c><o/></c>')
+        v = Vehicle(raw)
+        def run(action,fallback=True,**kw):
+            out = []
+            v.run(dict(self.opts,action=action,whole=True,fallback=fallback,**kw),out.append,threading.Event())
+            return out[0]
+        self.assertEqual(len(run('view',False)['model']['skipped']),1)
+        result = run('view')
+        model = result['model']
+        self.assertFalse(model['skipped'])
+        marker, = model['unresolved']
+        self.assertEqual(marker['pos'],(1,0,0))
+        self.assertNotIn(marker['owner'],model['move'])
+        self.assertEqual(result['base']['labels'][marker['point']],0)
+        self.assertEqual(len(v.model(0)[0]),4)
+        self.assertEqual(v.export(),raw)
+        run('run')
+        self.assertEqual(v.orders[0][1],1)
+        flags = dict(unmirror=True,cubes=True,signs=True,weightBlocks=True,pipes=True)
+        cleaned = run('clean',blocks=flags)['model']
+        self.assertEqual(cleaned['states'][marker['owner']],'unsupported')
+        self.assertIn(unknown,v.export())
+        run('restore',blocks=flags)
+        run('reset')
+        self.assertEqual(v.export(),raw)
+        self.assertEqual(len(run('view',False)['model']['skipped']),1)
+
+    def test_unknown_only(self):
+        raw = (b'<vehicle><bodies><body><components><c d="mod_part"><o/></c>'
+               b'</components></body></bodies></vehicle>')
+        v = Vehicle(raw)
+        out = []
+        v.run(dict(self.opts,fallback=True),out.append,threading.Event())
+        self.assertEqual(out[0]['jobs'],0)
+        self.assertEqual(out[0]['base']['labels'],[0])
+        self.assertEqual(out[0]['model']['unresolved'][0]['pos'],(0,0,0))
+        self.assertEqual(v.export(),raw)
 
     def test_block_cleanup(self):
         opts = dict(self.opts,blocks=dict(unmirror=True,cubes=True,signs=True,weightBlocks=True))
@@ -114,6 +246,74 @@ class TestStudio(unittest.TestCase):
                     self.assertTrue(blocks.rotation(new))
                     self.assertEqual(paint(blocks.flip(m,t),sc.split(',')[1:]),
                                      paint(new,edits.get('sc',sc).split(',')[1:]))
+
+    def test_pivot_rotation(self):
+        from itertools import permutations
+        for axes in permutations(blocks.NORMALS,3):
+            old = sum(axes,())
+            if not (blocks.rotation(old) or blocks.rotation(blocks.flip(old,1))):
+                continue
+            choices = {blocks.pivot_rotation(old,i) for i in range(4)}
+            self.assertEqual(len(choices),4)
+            self.assertEqual(blocks.pivot_rotation(old,None),old)
+            for new in choices:
+                self.assertEqual(blocks.rotation(new),blocks.rotation(old))
+                self.assertEqual(new[3:6],old[3:6])
+
+    def test_pivot_mirror_parity(self):
+        flags = dict(unmirror=True,pivots=list(blocks.PARENTS))
+        r = '0,0,-1,1,0,0,0,-1,0'
+        for bits in range(8):
+            m = tuple(map(int,r.split(',')))
+            old = blocks.flip(m,bits)
+            for name in blocks.PIVOTS:
+                c = ET.fromstring(f'<c d="{name}" t="{bits}"><o r="{r}"/></c>')
+                for turn in (None,1,-1,2):
+                    basis = blocks.pivot_rotation(old,turn)
+                    _,edits = blocks.plan(c,self.v.defs,flags,basis)
+                    t = int(edits.get('t',bits) or 0)
+                    new = tuple(map(int,edits.get('r',r).split(',')))
+                    self.assertTrue(blocks.rotation(new))
+                    self.assertEqual(blocks.flip(new,t),basis)
+                    self.assertEqual(t.bit_count(),bits.bit_count()%2)
+                    if turn is None and bits.bit_count()<=1:
+                        self.assertFalse(edits)
+
+    def test_pivot_safety(self):
+        for parent,child in blocks.PARENTS.items():
+            raw = (f'<vehicle><bodies><body unique_id="1"><components>'
+                   f'<c d="{parent}" t="2"><o r="1,0,0,0,1,0,0,0,1" sc="5,1,2,3,4,5"/></c>'
+                   f'</components></body><body unique_id="2"><components>'
+                   f'<c d="{child}" t="2"><o r="1,0,0,0,1,0,0,0,1" sc="6,1,2,3,4,5,6">'
+                   '<vp y="-1"/></o></c></components></body></bodies></vehicle>').encode()
+            v = Vehicle(raw)
+            flags = dict(unmirror=True,pivots=[parent],only=1,turn=1)
+            def run(action,whole=True):
+                out = []
+                v.run(dict(self.opts,action=action,whole=whole,blocks=flags),out.append,threading.Event())
+                return out[0]['model']
+            self.assertEqual(run('clean')['applied'],0)
+            v.allow_pivots = True
+            self.assertEqual(run('clean',False)['applied'],0)
+            flags['turn'] = None
+            self.assertEqual(run('clean')['applied'],0)
+            self.assertEqual(v.export(),raw)
+            flags['turn'] = 1
+            self.assertEqual(run('view')['pending'],2)
+            self.assertEqual(run('clean')['applied'],2)
+            self.assertEqual(len(list(blocks.pivot_pairs(v))),1)
+            with self.assertRaises(ValueError):
+                run('restore',False)
+            v.allow_pivots = False
+            run('restore')
+            self.assertEqual(v.export(),raw)
+            for invalid in (raw.replace(b'y="-1"',b'y="1"'),raw.replace(b'r="1,',b'r="2,',1),
+                            raw.replace(b'sc="6,1',b'sc="6')):
+                v = Vehicle(invalid)
+                v.allow_pivots = True
+                self.assertEqual(run('clean')['applied'],0)
+                self.assertEqual(v.export(),invalid)
+
 
     def test_reflection_pairs(self):
         flags = dict(unmirror=True,cubes=True,signs=True,weightBlocks=True)

@@ -1,13 +1,18 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Shape Studio 1.7.3 | Stormworks</title><link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,"><title>Shape Studio 1.7.5 | Stormworks</title><link rel="stylesheet" href="style.css">
 <header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#52e3c3" stroke-width="2"><path d="M2 10L16 3L30 10L16 17Z" fill="#204b49"/><path d="M2 16L16 23L30 16M2 22L16 29L30 22"/></svg>
 <b>Shape <i>Studio</i></b><div class="credit"><small>Stormworks</small><span>© HvTcCore · <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener noreferrer" target="_blank" id="license">AGPLv3</a> · <a id="github" href="{{GITHUB_URL}}" target="_blank" rel="noopener noreferrer">GitHub</a></span></div><span id="filename">Нет постройки</span>
 <select id="language" aria-label="Язык / Language"><option value="ru">Русский</option><option value="en">English</option></select>
 <input id="file" type="file" accept=".xml" hidden><button id="open">Открыть XML</button><button id="save" class="primary" disabled>Сохранить копию</button><button id="exit">Выход</button></header>
-<main><aside id="left">
+<div id="workspace">
+<main>
+<div class="grip" data-side="left" role="separator" aria-label="Левая панель / Left panel" aria-orientation="vertical" tabindex="0"></div>
+<div class="grip" data-side="right" role="separator" aria-label="Правая панель / Right panel" aria-orientation="vertical" tabindex="0"></div>
+<aside id="left">
 <div class="cap">Постройка</div>
 <label class="check"><input id="whole" type="checkbox" checked> Весь крафт <span id="bodyCount"></span></label>
 <label>Активное тело<select id="body" disabled><option>Выберите файл</option></select></label>
+<label class="check"><input id="fallback" type="checkbox"> Загружать тела без определений блоков</label>
 <div class="row"><label>Ось<select id="axis"><option value="x">X · борта</option><option value="y">Y</option><option value="z">Z</option><option value="none">Нет</option></select></label><label>Центр<input id="center" type="number" step=".5" value="0"></label></div>
 <label class="check"><input id="auto" type="checkbox" checked> Автоцентр</label><hr>
 <div class="seg" id="tools"><button id="physics" class="on">Фигуры F2</button><button id="blocks">Блоки</button></div>
@@ -17,6 +22,11 @@
 <label class="check"><input type="checkbox" id="signs" checked> Paint Indicator</label>
 <label class="check"><input type="checkbox" id="weightBlocks" checked> Грузовые кубы</label>
 <label class="check"><input type="checkbox" id="pipes"> Трубы</label>
+<div class="typeActions">
+<button id="safety">Защита включена</button>
+<button id="filterTypes">Фильтр компонентов</button>
+<span id="scopeName"></span><button id="clearScope" hidden>Сбросить выбор</button>
+</div>
 <div id="legend"></div>
 <p id="blockHint">Изменения попадут в копию после нажатия «Применить». Отмена очистки сохраняет порядок F2.</p>
 </div>
@@ -32,8 +42,9 @@
 </aside>
 <section>
 <div id="metrics"></div>
-<div id="viewport"><canvas></canvas>
+<div id="viewport"><canvas></canvas><svg id="pivotAxes" viewBox="-56 -56 112 112" aria-hidden="true"></svg>
 <div id="bar"><div class="seg" id="compare"><button>До</button><button class="on">После</button></div>
+<select id="blockLayers"><option value="both">Форма и коллизия</option><option value="shape">Форма блоков</option><option value="cells">Коллизии</option></select>
 <select id="geometry"><option>Оболочки</option><option>Ячейки</option></select><select id="paint"><option>Фигуры</option><option>Без пары</option><option>Одиночные</option><option>Изменения</option><option>Асимметрия сетки</option><option>Без оболочки</option></select>
 <button id="fly" aria-pressed="false" disabled>Полёт</button><select id="camera"><option>3D</option><option>Сверху</option><option>Снизу</option><option>Сбоку</option><option>Спереди</option></select><button id="fit" aria-label="Fit / Вписать">⛶</button></div>
 <div id="empty"><svg width="84" height="90" viewBox="0 0 32 34" fill="#163a3c" stroke="#5fe0c6" stroke-width=".6"><path d="M2 10L16 3L30 10L16 17Z"/><path d="M2 10L16 17V32L2 25Z" fill="#225351"/><path d="M17 17L30 10V25L17 32Z"/><path d="M9 6L23 13V29M9 29V13L23 6M2 18L16 25L30 18" fill="none"/></svg>
@@ -45,12 +56,43 @@
 </div>
 <div id="bottom"><select id="slice"><option>Все слои</option><option>Срез X</option><option>Срез Y</option><option>Срез Z</option></select><input id="layer" type="range" disabled><output id="pos">-</output></div></div>
 <footer><div><div id="status">Готово к работе</div><progress id="progress" value="0" max="1"></progress></div><button id="reset" disabled>Сброс</button><button class="primary" id="run" disabled>▶ Запустить</button></footer>
+<div id="logDock">
+<div class="grip" data-side="log" role="separator" aria-label="Журнал / Log" aria-orientation="horizontal" tabindex="0"></div>
+<div id="logToolbar">
+<button id="logTab" aria-controls="logRows" aria-expanded="false">Журнал <span id="logCount">0</span><span id="warningCount"></span><span id="errorCount"></span></button>
+<select id="logLevel" aria-label="Уровень / Level"><option value="">Все события</option><option value="info">Информация</option><option value="warn">Предупреждения</option><option value="error">Ошибки</option></select>
+<label for="logSearch" id="searchLabel">Поиск</label><input id="logSearch" type="search">
+<button id="logSave" aria-label="Сохранить лог / Save log"><span>Сохранить лог</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg></button><button id="logClear" aria-label="Очистить журнал / Clear log"><span>Очистить журнал</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M2 4h12M6 4V2h4v2M4 4l1 10h6l1-10M7 6v6m2-6v6"/></svg></button>
+</div>
+<div id="logRows" tabindex="0"></div>
+</div>
 </section>
 <aside id="right"><div class="cap">Инспектор</div><div id="detail">Щёлкните по фигуре для диагностики</div>
 <button id="activate" hidden>Сделать активным</button>
-<label class="check"><input type="checkbox" id="solo"> Изолировать фигуру</label>
+<label class="check"><input type="checkbox" id="solo"> <span id="soloLabel">Изолировать фигуру</span></label>
 <label class="check"><input type="checkbox" id="paired"> Общий цвет у пары</label><hr><div class="cap">Распределение</div><div id="hist">Размер фигур в ячейках</div>
 <hr><div class="cap">Управление</div><p id="orbitKeys">ЛКМ · вращение<br>ПКМ · перемещение<br>Колесо · масштаб<br>Щелчок · выбор ячейки</p>
 <p id="flyKeys">ЛКМ · осмотр<br>ПКМ · сдвиг<br>Колесо · вперёд / назад<br>WASD · движение<br>Q / E · вниз / вверх<br>Shift · ускорение<br>F · к выбранному блоку<br>Esc · выйти из полёта</p>
 <p id="note">Расчётная модель физики F2. Реальное разбиение при спавне может отличаться.</p></aside></main>
+</div>
+<dialog id="warning">
+<h3>Отключить защиту?</h3>
+<p>Поворот шарнира может изменить направление вращения или положение механизма. Выберите нужные типы вручную и проверьте копию в игре. Включение защиты не отменяет применённые изменения.</p>
+<form method="dialog"><button autofocus>Отмена</button><button type="button" id="allowvehicle">Для этой постройки</button><button type="button" id="allowsession">До закрытия вкладки</button></form>
+</dialog>
+<dialog id="typeDialog">
+<h3>Фильтр компонентов</h3>
+<label>Поиск по ID<input id="typeSearch" type="search"></label>
+<div class="typeTable">
+<div class="typeHead">
+<button type="button" data-sort="checked" aria-label="Выбор / Selection">✓</button>
+<button type="button" data-sort="name">Компонент</button>
+<button type="button" data-sort="count">Всего</button>
+<button type="button" data-sort="mirrored">С флагом t</button>
+<button type="button" data-sort="access">Допуск</button>
+</div>
+<div id="typeList"></div>
+</div>
+<form method="dialog"><button>Готово</button></form>
+</dialog>
 <script src="lang.js"></script><script src="app.js"></script></html>

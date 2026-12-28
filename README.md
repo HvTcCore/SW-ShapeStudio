@@ -13,6 +13,18 @@ The interface is available in English and Russian.
 5. In **F2 shapes**, choose a symmetry axis and run the optimizer. Compare the results using **Before** and **After**.
 6. Click **Save a copy** and spawn the saved vehicle in Stormworks to check the result.
 
+Enable **Load bodies with missing definitions** below the body selector to inspect vehicles with missing parts. Translucent red cubes mark the XML positions of those parts. Click a warning in the log to inspect the component. Its XML stays intact during cleanup and reordering. F2 estimates exclude its unknown collision shape.
+
+In **Blocks**, use **Shape and collision** to compare translucent XML-transformed cubes, wedges and pyramids with their solid collision cells. Choose **Block shape** or **Collisions** to separate the layers. For stretched equipment, the viewer reads the static mesh from the game folder. Missing or unsupported meshes fall back to collision cells. Slices show cells only. Select a block and check **Isolate block** to inspect it on its own.
+
+Open **Log** below the viewport to filter events and save visible entries. Click a component warning for the current XML to inspect its cell. Drag the borders of the side panels or the open log to resize them. Double-click a border to reset it.
+
+When a transformed slope fails the standard plane test, the preview estimates its cut from the matrix or uses a grid approximation. The log lists affected components. F2 predictions for these bodies may differ in game. Loading a vehicle leaves its XML unchanged.
+
+Use **Blocks > Component filter** to select types. The inspector can highlight a type or limit the preview to a block, a pair or a type. **Clear selection** keeps the type filter.
+
+Compact robotic, velocity and power pivots are experimental. Select **Whole vehicle**, disable **Safety mode** for this vehicle or browser tab, then enable the parent type in the filter. The two halves must match in position and orientation. Automatic cleanup removes pairs of mirror flags and keeps the effective transform. A single mirror is retained to preserve the control direction. Use the inspector to preview 90-degree steps around the shaft. The colored axes show the proposed orientation. Check the motion and control direction in game before replacing the original. Turning safety back on keeps applied edits. Use **Undo cleanup** with the whole vehicle selected to revert them.
+
 The two tools work independently. Click a cell to inspect it, press `F` to fly to it, and press `Esc` to return to the previous view. Hover over a control for help.
 
 Shape Studio runs a local server. Use one browser tab at a time. Closing the tab leaves the server running. To stop it, click **Exit** or close the launcher window.

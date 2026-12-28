@@ -3,6 +3,7 @@ import argparse
 from functools import lru_cache
 from itertools import product, permutations
 import json
+from math import gcd
 import os
 from pathlib import Path
 import random
@@ -95,9 +96,28 @@ class Grid(dict):
         self.support_points = {}
         self.codes = {}
         self.origins = {}
+        self.approx = {}
+        self.unresolved = {}
 
 
-def geometry(cs,folder,table):
+def affine_cut(n,k,r):
+    # Transform the plane by the inverse transpose, using integer cofactors.
+    a,b,c,d,e,f,g,h,i = r
+    cof = (e*i-f*h,f*g-d*i,d*h-e*g,c*h-b*i,a*i-c*g,b*g-a*h,b*f-c*e,c*d-a*f,a*e-b*d)
+    det = dot(r,cof)
+    normal = rotate(n,cof)
+    if det and abs(k*det)<sum(map(abs,normal)):
+        scale = gcd(*normal,k*det)*(-1 if det<0 else 1)
+        return tuple(v//scale for v in normal),k*det//scale,'affine'
+    # A collapsed cut or one outside the cell needs a grid-aligned proxy.
+    axes = max(permutations(AX),key=lambda p:sum(abs(r[j*3+p[j]]) for j in AX))
+    proxy = [0,0,0]
+    for j,u in enumerate(axes):
+        proxy[u] = -n[j] if r[3*j+u]<0 else n[j]
+    return tuple(proxy),k,'proxy'
+
+
+def geometry(cs,folder,table,approximate=False,fallback=False):
     cells,parts,move = Grid(),[],[]
     for i,c in enumerate(cs):
         name = c.get('d','01_block')
@@ -111,7 +131,15 @@ def geometry(cs,folder,table):
             mc = o.find('microprocessor_definition')
             vs = [(q,0,I) for q in product(range(int(mc.get('width'))),[0],range(int(mc.get('length'))))]
         else:
-            vs = voxels(folder,name)
+            try:
+                vs = voxels(folder,name)
+            except FileNotFoundError as err:
+                if fallback:
+                    # Keep the XML slot fixed. The marker has no physical cells.
+                    cells.unresolved[i] = dict(index=i,name=name,pos=p,matrix=mat,t=t)
+                    parts.append([])
+                    continue
+                raise FileNotFoundError(f'Missing definition: {name}, component {i} at {p}') from err
         points = []
         for v,code,rot in vs:
             q = tuple(a+b for a,b in zip(p,rotate(v,r)))
@@ -127,17 +155,25 @@ def geometry(cs,folder,table):
                 z = (2*n[0]*x-sum(n)-k)//2
                 offset = rotate(rotate((2*x-1,-1,2*z-1),rot),r)
                 origin = tuple(int((a+1)/2) for a in offset)
-                cells.origins[q] = tuple(q[j]+origin[j] for j in AX)
+                local_k = k
                 k = dot(normal,tuple(2*a-1 for a in origin))
-                if code==37:
+                if abs(k)>=sum(map(abs,normal)):
+                    if not approximate:
+                        raise ValueError(f'Deformed slope {name} at {p}')
+                    normal,k,method = affine_cut(rotate(n,rot),local_k,r)
+                    length = dot(normal,normal)
+                    origin = tuple((1+a*k/length)/2 for a in normal)
+                    cells.approx.setdefault(i,dict(index=i,name=name,pos=p,matrix=mat,t=t,methods=[]))
+                    if method not in cells.approx[i]['methods']:
+                        cells.approx[i]['methods'].append(method)
+                elif code==37:
                     # Inverse 2x4 corner uses a different support set in the
                     # plane test than the bounding plane used for rendering.
                     verts = set(vertices(n,k))
                     verts = verts.difference({(-1,-1,-1),(-1,-.5,1),(1,.5,1)})
                     verts.update({(0,0,0),(-1,1,-1),(-1,.5,1)})
                     cells.support_points[q] = tuple(rotate(rotate(v,rot),r) for v in verts)
-                if abs(k)>=sum(map(abs,normal)):
-                    raise ValueError(f'Deformed slope {name} at {p}')
+                cells.origins[q] = tuple(q[j]+origin[j] for j in AX)
                 plane = (*normal,k+2*dot(normal,q),sum(map(abs,normal)))
             cells[q] = plane
             points.append(q)

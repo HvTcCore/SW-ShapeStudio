@@ -1,6 +1,62 @@
 'use strict';
 
 const english={
+ 'Модель недоступна, показана коллизия':'Mesh unavailable, showing collision cells',
+ 'Форма и коллизия':'Shape and collision',
+ 'Форма блоков':'Block shape',
+ 'Коллизии':'Collisions',
+ 'Изолировать блок':'Isolate block',
+ 'Загружать тела без определений блоков':'Load bodies with missing definitions',
+ 'Нет определения блока':'Missing block definition',
+ 'Без определений':'Missing definitions',
+ 'Метка не участвует в расчёте F2 и очистке.':'Marker excluded from F2 and cleanup.',
+ 'Включите загрузку тел без определений блоков.':'Enable loading bodies with missing definitions.',
+ 'Выберите весь крафт, чтобы найти блок.':'Select Whole vehicle to locate this block.',
+ 'Журнал':'Log',
+ 'Все события':'All events',
+ 'Ошибки':'Errors',
+ 'Предупреждения':'Warnings',
+ 'Информация':'Info',
+ 'Сохранить лог':'Save log',
+ 'Очистить журнал':'Clear log',
+ 'Загружено тел':'Bodies loaded',
+ 'Пропущено тело':'Skipped body',
+ 'Приближённый срез по сетке':'Grid approximation',
+ 'Пересчёт плоскости по матрице':'Plane estimated from matrix',
+ 'Приближённая физика':'Approximate physics',
+ 'Сверьте с F2 после спавна':'Check F2 after spawning',
+ 'См. журнал':'See log',
+ 'ячеек':'cells',
+ 'Защита включена':'Safety mode on',
+ 'Без защиты до закрытия':'Safety off for this tab',
+ 'Без защиты для XML':'Safety off for this XML',
+ 'Фильтр компонентов':'Component filter',
+ 'Отключить защиту?':'Disable safety mode?',
+ 'Поворот шарнира может изменить направление вращения или положение механизма. Выберите нужные типы вручную и проверьте копию в игре. Включение защиты не отменяет применённые изменения.':'Changing a pivot may reverse its motion or shift the mechanism. Select types manually and test a copy in game. Turning safety back on keeps applied edits.',
+ 'Для этой постройки':'This vehicle',
+ 'До закрытия вкладки':'Until tab closes',
+ 'Отмена':'Cancel',
+ 'Поиск по ID':'Search by ID',
+ 'Компонент':'Component',
+ 'Всего':'Total',
+ 'С флагом t':'Mirrored',
+ 'Допуск':'Access',
+ 'Сбросить выбор':'Clear selection',
+ 'Под защитой':'Protected',
+ 'Вместе с основанием':'With parent',
+ 'Не поддерживается':'Not supported',
+ 'Нет пары в выборе':'No matching half in scope',
+ 'Включите снятие отражений':'Enable Remove mirroring',
+ 'Пар':'Pairs',
+ 'Снять подсветку':'Clear highlight',
+ 'Подсветить тип':'Highlight type',
+ 'Связан с':'Linked to',
+ 'Исключить тип':'Exclude type',
+ 'Включить тип':'Include type',
+ 'Только эта пара':'Only this pair',
+ 'Только этот блок':'Only this block',
+ 'Только этот тип':'Only this type',
+ 'Для отмены изменений шарнира выберите весь крафт.':'Select Whole vehicle to undo pivot edits.',
  'Полёт':'Fly',
  'К блоку':'To cell',
  'В центр':'Inside',
@@ -169,6 +225,21 @@ const english={
 };
 
 const help={
+ typeSort:['Нажмите для сортировки по возрастанию, затем по убыванию. Третье нажатие вернёт порядок по допуску и имени.','Click to sort in ascending order, then descending. A third click restores the default order by access and name.'],
+ typeSelection:['Сортировка по галочкам. Третье нажатие вернёт порядок по допуску и имени.','Sort by checkbox state. A third click restores the default order by access and name.'],
+ unsupportedType:['Для этого типа компонентов снятие отражений не реализовано. Отключение защиты не меняет доступность очистки.','Mirror removal is not implemented for this component type. Disabling safety mode does not enable cleanup.'],
+ missingType:['Определение компонента не найдено. Без него нельзя проверить форму и расположение портов при снятии отражения.','The component definition is missing. Shape Studio cannot verify the shape and port positions after removing a mirror.'],
+ blockLayers:['Матрица XML применяется к форме блока или базовой модели оборудования из папки игры. Непрозрачные ячейки показывают расчётную коллизию. При срезе видны только ячейки.','The XML matrix transforms the block shape or the base equipment mesh from the game folder. Solid cells show the estimated collision. Slices show cells only.'],
+ fallback:['Показывать неизвестные компоненты красными полупрозрачными кубами в точках vp. Метки не участвуют в F2 и очистке. Расчёт остальных фигур приблизительный.','Show unknown components as translucent red cubes at their vp coordinates. Markers are excluded from F2 and cleanup. Other shapes are estimates.'],
+ locateCell:['Показать ячейку и открыть её свойства.','Focus the cell and show its properties.'],
+ logTab:['Развернуть или свернуть журнал. Потяните границы панелей, чтобы изменить их размер. Двойной щелчок сбрасывает размер.','Expand or collapse the log. Drag panel borders to resize them. Double-click to reset the size.'],
+ logLevel:['Фильтр по уровню события.','Filter by event level.'],
+ logSearch:['Поиск по тексту, ID тела или координатам.','Find text, a body ID or coordinates.'],
+ logSave:['Сохранить видимые записи в текстовый файл.','Save visible entries to a text file.'],
+ logClear:['Удалить все записи журнала за этот сеанс.','Clear all log entries for this session.'],
+ safety:['По умолчанию шарниры заблокированы. Для обработки нужны обе половины в режиме «Весь крафт».','Pivots are locked by default. Select Whole vehicle to include both halves.'],
+ filterTypes:['Ограничить обработку по типам. Список относится к выбранным телам.','Filter the component types in the selected bodies.'],
+ clearScope:['Вернуться ко всем разрешённым типам и снять подсветку.','Return to all enabled types and clear the highlight.'],
  fly:['Свободная камера без столкновений. ЛКМ для осмотра, F для перехода к выбранной ячейке. Esc вернёт прежний ракурс.','Fly through walls. Left drag to look around. F approaches the selected cell. Esc restores the previous view.'],
  jump:['Подлететь к выбранной ячейке с текущего направления. Клавиша F.','Approach the selected cell along the current viewing direction. Shortcut F.'],
  inside:['Переместить камеру в центр габаритов постройки. Камера может оказаться внутри сплошного блока.','Move to the center of the vehicle bounds. This may place the camera inside a solid block.'],
@@ -256,7 +327,7 @@ function diagnostic(text){
   }
   return text;
  }
- return text.replace('Overlapping or out of range voxel','Пересечение или выход за границы сетки')
+ return text.replace('Missing definition: ','Нет определения ').replace(' at (',' в (').replace('Overlapping or out of range voxel','Пересечение или выход за границы сетки')
   .replace(', component ',', компонент ').replace('Deformed slope','Деформированный скат')
   .replace('Missing anchor or fixed equipment at anchor','Точка роста отсутствует или попала на неподвижный компонент')
   .replace('Incomplete partition','Неполное разбиение').replace('Expected closing component tag','Нет закрывающего тега компонента')
@@ -312,6 +383,8 @@ function showHelp(e){
  owner=el;
  timer=setTimeout(()=>{
   if(!el.isConnected||openSelect())return hideHelp();
+  const host=el.closest('dialog[open]')||document.body;
+  if(tooltip.parentNode!==host)host.append(tooltip);
   tooltip.textContent=help[el.dataset.help][lang()==='en'?1:0];
   tooltip.hidden=false;
   el.setAttribute('aria-describedby','hint');
@@ -329,6 +402,7 @@ document.addEventListener('pointermove',showHelp);
 document.addEventListener('focusin',showHelp);
 for(const name of ['pointerdown','keydown','click','change'])document.addEventListener(name,dismissHelp,true);
 for(const name of ['scroll','focusout'])document.addEventListener(name,hideHelp,true);
+document.addEventListener('close',hideHelp,true);
 window.addEventListener('blur',hideHelp);
 document.documentElement.addEventListener('pointerleave',hideHelp);
 translateLabels();

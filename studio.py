@@ -80,7 +80,7 @@ class Assembly:
         self.models = {}
         self.before = {}
         self.after = {}
-        self.info = dict(points=[],owners=[],names=[],move=[],body=[],ids={},skipped=[])
+        self.info = dict(points=[],owners=[],names=[],move=[],body=[],ids={},skipped=[],approx=[],unresolved=[],visuals=[])
         self.grid = {}
         self.offset = {}
         for j,b in enumerate(vehicle.bodies):
@@ -102,8 +102,17 @@ class Assembly:
             self.info['points'].extend(info['points'])
             self.info['body'].extend([j]*len(cells))
             self.info['ids'][j] = uid
+            self.info['approx'].extend(dict(item,uid=uid,owner=start+item["index"]) for item in cells.approx.values())
             self.info['owners'].extend(start+k for k in info['owners'])
             self.info['names'].extend(info['names'])
+            self.info['visuals'].extend(dict(s,owner=start+s['index']) for s in info['visuals'])
+            for item in cells.unresolved.values():
+                owner = start+item['index']
+                point = len(self.info['points'])
+                self.info['unresolved'].append(dict(item,uid=uid,owner=owner,point=point))
+                self.info['points'].append(item['pos'])
+                self.info['body'].append(j)
+                self.info['owners'].append(owner)
             if j==active:
                 self.info['move'] = [start+k for k in move]
             original = list(range(len(parts)))
@@ -159,6 +168,8 @@ class Vehicle:
         if b'<!DOCTYPE' in raw or b'\0' in raw:
             raise ValueError('Ожидается UTF-8 XML Stormworks')
         self.raw = self.source = raw
+        self.allow_pivots = False
+        self.fallback = False
         self.initial = {}
         self.original_groups = {}
         self.bodies = f2.vehicle_bodies(raw)
@@ -171,23 +182,29 @@ class Vehicle:
     def model(self,i):
         if i not in self.models:
             cs = self.bodies[i].findall('components/c')
-            cells,parts,move = f2.geometry(cs,self.defs,f2.shape_table(self.defs))
-            if not cells:
+            table = f2.shape_table(self.defs)
+            cells,parts,move = f2.geometry(cs,self.defs,table,approximate=True,fallback=self.fallback)
+            if not cells and not cells.unresolved:
                 raise ValueError('В этом теле нет физических ячеек')
             index = {p:j for j,p in enumerate(cells)}
             info = [[*p,*([*c[:3],c[3]-2*f2.dot(c,p)] if c else [])] for p,c in cells.items()]
             owners = [j for j,ps in enumerate(parts) for _ in ps]
             names = [c.get('d','01_block') for c in cs]
-            self.models[i] = cells,parts,move,index,dict(points=info,owners=owners,names=names,move=move)
+            visuals = blocks.visual_blocks(cs,self.defs,table,parts)
+            self.models[i] = cells,parts,move,index,dict(points=info,owners=owners,names=names,move=move,visuals=visuals)
         return self.models[i]
 
     def edit_blocks(self,scene,changes,undo):
         if undo:
             changes = {key for key in self.initial if key[0] in scene.models}
+            for a,b,_ in blocks.pivot_pairs(self):
+                if (a in changes or b in changes) and not {a[0],b[0]}<=scene.models.keys():
+                    raise ValueError('Для отмены изменений шарнира выберите весь крафт.')
         if not changes:
             return
         candidate = Vehicle(blocks.rewrite(self,changes,undo))
         candidate.defs = self.defs
+        candidate.fallback = self.fallback
         initial = self.initial.copy()
         original_groups = self.original_groups.copy()
         for j in {key[0] for key in changes}:
@@ -212,6 +229,10 @@ class Vehicle:
 
     def run(self,params,send,stop):
         i = int(params['body'])
+        fallback = params.get('fallback') is True
+        if fallback!=self.fallback:
+            self.models.clear()
+            self.fallback = fallback
         scene = Assembly(self,i,params.get('whole',False))
         if not scene.models:
             raise ValueError('Нет доступных тел. '+' '.join(scene.info['skipped']))
@@ -225,16 +246,23 @@ class Vehicle:
         changes = {}
         if params.get('blocks'):
             options = params['blocks']
-            states,changes = blocks.analyze(self,scene.models,options)
+            states,changes = blocks.analyze(self,scene.models,options,scene.info)
             if args.action in ('clean','restore'):
                 self.edit_blocks(scene,changes,args.action=='restore')
+                options = {k:v for k,v in options.items() if k!='turn'}
                 scene = Assembly(self,i,params.get('whole',False))
-                states,changes = blocks.analyze(self,scene.models,options)
+                states,changes = blocks.analyze(self,scene.models,options,scene.info)
+            names = {s['mesh'] for s in scene.info['visuals'] if 'mesh' in s}
+            scene.info['meshes'] = {name:blocks.component_mesh(self.defs,name) for name in names}
+            for shape in scene.info['visuals']:
+                owner = shape['owner']
+                if 'mesh' in shape and states[owner]=='other' and scene.info['meshes'][shape['mesh']]:
+                    states[owner] = 'custom'
             scene.info.update(states=states,pending=len(changes),
                               applied=sum(j in scene.models for j,k in self.initial))
         scene.info.update(blocks.inspect_blocks(self,scene.models,changes))
         scene.info['cleaned'] = len(self.initial)
-        if params.get('autoCenter') and args.axis!='none':
+        if scene.grid and params.get('autoCenter') and args.axis!='none':
             j = 'xyz'.index(args.axis)
             coords = sorted(p[j] for p in scene.grid)
             middle = coords[0]+coords[-1]
@@ -397,10 +425,16 @@ class Handler(BaseHTTPRequestHandler):
                     vehicle.models.clear()
                     f2.voxels.cache_clear()
                     blocks.surfaces.cache_clear()
+                    blocks.component_mesh.cache_clear()
                 self.reply(dict(path=str(find_defs())))
             elif r=='open':
                 vehicle = Vehicle(data)
                 self.reply([dict(id=b.get('unique_id',i),size=len(vehicle.orders[i])) for i,b in enumerate(vehicle.bodies)])
+            elif r=='pivot-access':
+                if vehicle is None or data not in (b'locked',b'vehicle',b'session'):
+                    raise ValueError('Invalid pivot access')
+                vehicle.allow_pivots = data!=b'locked'
+                self.reply({})
             elif r=='export':
                 self.reply(vehicle.export(),'application/xml')
             elif r=='view':
@@ -435,7 +469,7 @@ def launcher(url):
 
     root = tk.Tk()
     root.withdraw()
-    root.title('Shape Studio 1.7.3')
+    root.title('Shape Studio 1.7.5')
     root.resizable(False,False)
     panel = ttk.Frame(root,padding=18)
     panel.pack(fill='both',expand=True)

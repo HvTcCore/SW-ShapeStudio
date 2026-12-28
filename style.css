@@ -42,3 +42,76 @@ header b{line-height:24px;padding-bottom:2px}
 #flightBar #near{width:96px;padding:0}
 #flightBar #depth{min-width:34px;color:var(--mint)}
 #flightKeys{margin:6px 4px 1px;letter-spacing:.3px}
+
+dialog{background:#121b26;border:1px solid #394d60;color:inherit;padding:20px;border-radius:12px;width:min(760px,92vw)}
+dialog::backdrop{background:#050a12b8}
+dialog h3{margin:0 0 12px}
+dialog form{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#warning{width:min(590px,90vw)}
+#warning p{font-size:14px;line-height:1.55}
+.typeTable{overflow:auto;max-height:56vh;margin-top:8px;scroll-padding-top:42px}
+#typeList label,.typeHead{display:grid;grid-template-columns:32px minmax(0,1fr) 64px 96px 164px;gap:8px;align-items:center;margin:0;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#typeList label:hover{background:#203449}
+#typeList input{margin:0;width:auto}
+.typeHead{position:sticky;top:0;z-index:1;background:#121b26}
+.typeHead button{padding:4px 0;text-align:left;background:none;border:0;color:var(--mint);border-radius:3px}
+.typeHead button:hover,.typeHead button:focus-visible{background:#203449;color:white}
+.typeHead button:after{content:"↕";margin-left:4px;color:var(--muted)}
+.typeHead button[data-order=asc]:after{content:"↑";color:var(--mint)}
+.typeHead button[data-order=desc]:after{content:"↓";color:var(--mint)}
+.typeHead button:first-child{text-align:center}
+.typeActions{display:flex;flex-direction:column;gap:5px;margin:9px 0;overflow-wrap:anywhere}
+.typeActions button{font-size:12px;padding:7px 4px;white-space:normal}
+#pivotAxes{position:absolute;width:112px;height:112px;transform:translate(-50%,-50%);pointer-events:none;display:none;filter:drop-shadow(0 1px 2px #000);text-anchor:middle;font:bold 13px sans-serif}
+#scopeName:empty{display:none}
+#safety{color:var(--mint)}
+#safety.unsafe{color:#ffb67a;border-color:#97633e}
+
+#workspace{display:flex;flex-direction:column;height:calc(100dvh - 66px);min-height:536px}
+#workspace main{position:relative;flex:1;min-height:0;height:auto;grid-template-columns:var(--leftSize,244px) minmax(0,1fr) var(--rightSize,222px);grid-template-rows:minmax(0,1fr)}
+#workspace section{min-height:0}
+#viewport{overflow:hidden}
+.grip{position:absolute;z-index:5;touch-action:none;user-select:none;cursor:col-resize;top:0;bottom:0;width:8px}
+.grip[data-side=left]{left:calc(var(--leftSize) - 4px)}
+.grip[data-side=right]{right:calc(var(--rightSize) - 4px)}
+.grip[data-side=log]{left:0;right:0;width:auto;height:8px;top:-4px;cursor:row-resize}
+.grip:after{content:"";position:absolute;inset:calc(50% - 18px) 2px;background:#415368;border-radius:4px}
+.grip[data-side=log]:after{inset:2px calc(50% - 24px)}
+.grip:hover:after,.grip:active:after,.grip:focus-visible:after{background:var(--mint)}
+#logDock{position:relative;flex:none;border-top:1px solid var(--line);background:#101721}
+#logToolbar{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px}
+#logDock.expanded #logToolbar{height:44px}
+#searchLabel{margin:0}
+#logDock:not(.expanded) #logRows,#logDock:not(.expanded) #logToolbar>:not(#logTab),#logDock:not(.expanded) .grip{display:none}
+#logToolbar button,#logToolbar select,#logToolbar input{padding:5px 10px;width:auto;font-size:12px}
+#logToolbar #logSearch{min-width:80px;max-width:320px;flex:1}
+#logTab{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--mint);margin-right:auto}
+#logTab:before{content:"▴"}
+.expanded #logTab:before{content:"▾"}
+#logCount,#logRows span:first-child{color:var(--muted)}
+#logRows{height:calc(var(--logSize) - 44px);overflow:auto;font:12px/1.6 Consolas,monospace;user-select:text;padding:0 16px 6px;scrollbar-width:thin}
+#logRows>div{display:grid;grid-template-columns:72px 54px 1fr;border-top:1px solid #202b38;overflow-wrap:anywhere;padding:3px 0}
+#logRows .locate{cursor:pointer}
+#logRows .locate:hover,#logRows .locate:focus-visible{background:#1d3042}
+#logRows .info span:nth-child(2){color:#72c6e8}
+#warningCount,#logRows .warn span:nth-child(2){color:#ffbc64}
+#errorCount,#logRows .error span:nth-child(2){color:#ff8d8d}
+
+
+#blockLayers{display:none}
+.blockView #blockLayers{display:block;max-width:100%}
+#logDock{container-type:inline-size}
+#logToolbar svg{display:none}
+@container(max-width:760px){
+ #logToolbar{gap:5px;padding:0 6px}
+ #logToolbar button,#logToolbar select{padding:5px 6px}
+ #logToolbar button span:first-child:not(#logCount),#searchLabel{display:none}
+ #logToolbar svg{display:block}
+ #logToolbar #logSearch{min-width:40px}
+ #logTab{gap:6px}
+}
+@container(max-width:550px){
+ #logToolbar #logLevel{width:98px}
+ #logRows{padding:0 6px}
+ #logRows>div{grid-template-columns:63px 46px 1fr}
+}
