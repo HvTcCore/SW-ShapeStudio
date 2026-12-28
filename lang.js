@@ -1,6 +1,7 @@
 'use strict';
 
 const english={
+ 'Обновление':'Update',
  'Модель недоступна, показана коллизия':'Mesh unavailable, showing collision cells',
  'Форма и коллизия':'Shape and collision',
  'Форма блоков':'Block shape',
@@ -225,6 +226,7 @@ const english={
 };
 
 const help={
+ releaseLink:['Открыть новый релиз на GitHub.','Open the new release on GitHub.'],
  typeSort:['Нажмите для сортировки по возрастанию, затем по убыванию. Третье нажатие вернёт порядок по допуску и имени.','Click to sort in ascending order, then descending. A third click restores the default order by access and name.'],
  typeSelection:['Сортировка по галочкам. Третье нажатие вернёт порядок по допуску и имени.','Sort by checkbox state. A third click restores the default order by access and name.'],
  unsupportedType:['Для этого типа компонентов снятие отражений не реализовано. Отключение защиты не меняет доступность очистки.','Mirror removal is not implemented for this component type. Disabling safety mode does not enable cleanup.'],

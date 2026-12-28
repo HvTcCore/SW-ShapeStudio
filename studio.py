@@ -15,10 +15,22 @@ from types import SimpleNamespace
 
 import f2_optimize as f2
 import blocks
+import updates
 from hull import surface
 
-GITHUB_URL = 'https://github.com/HvTcCore/SW-ShapeStudio'
-ROOT = Path(__file__).resolve().parent
+from project import AUTHOR, GITHUB_URL, ROOT, VERSION, build_tag, read_tag
+
+BUILD_TAG = read_tag()
+DISPLAY_VERSION = BUILD_TAG or VERSION
+release = Future()
+
+
+def check_release():
+    release.set_result(updates.latest(BUILD_TAG))
+
+
+def available_release():
+    return release.result() if release.done() else None
 PREF = Path(os.environ.get('LOCALAPPDATA',Path.home()))/'ShapeStudio'/'definitions.txt'
 
 
@@ -377,7 +389,8 @@ class Handler(BaseHTTPRequestHandler):
         if r in ('index.html','app.js','lang.js','style.css'):
             data = (ROOT/r).read_bytes()
             if r=='index.html':
-                data = data.replace(b'{{GITHUB_URL}}',escape(GITHUB_URL).encode('utf8'))
+                for key,value in [('GITHUB_URL',GITHUB_URL),('AUTHOR',AUTHOR),('VERSION',DISPLAY_VERSION)]:
+                    data = data.replace(('{{'+key+'}}').encode(),escape(value).encode('utf8'))
                 data = data.replace(b'lang="ru"',f'lang="{language}"'.encode(),1)
             kind = {'index.html':'text/html','style.css':'text/css'}.get(r,'text/javascript')
             self.reply(data,kind+'; charset=utf-8')
@@ -391,7 +404,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({},code=403)
         alive = time.monotonic()
         if r=='ping':
-            return self.reply(dict(language=language,path=str(find_defs()),ok=(find_defs()/'01_block.xml').exists()))
+            return self.reply(dict(language=language,path=str(find_defs()),ok=(find_defs()/'01_block.xml').exists(),
+                                   buildTag=BUILD_TAG,update=available_release(),checking=bool(BUILD_TAG and not release.done())))
         if r=='exit':
             self.reply({})
             stop.set()
@@ -469,7 +483,7 @@ def launcher(url):
 
     root = tk.Tk()
     root.withdraw()
-    root.title('Shape Studio 1.7.5')
+    root.title('Shape Studio '+DISPLAY_VERSION)
     root.resizable(False,False)
     panel = ttk.Frame(root,padding=18)
     panel.pack(fill='both',expand=True)
@@ -507,6 +521,9 @@ def launcher(url):
         else:
             if selector.current()!=int(language=='en'):
                 translate()
+            if available_release() and not update.winfo_manager():
+                update.pack(side='right',padx=8)
+                translate()
             check_dialogs(root)
             root.after(150,poll)
 
@@ -521,15 +538,18 @@ def launcher(url):
     ttk.Separator(panel).pack(fill='x',pady=(4,0))
     footer = ttk.Frame(panel)
     footer.pack(fill='x',pady=(6,0))
-    ttk.Label(footer,text='© HvTcCore · AGPLv3').pack(side='left')
+    ttk.Label(footer,text=f'© {AUTHOR} · AGPLv3').pack(side='left')
     github = ttk.Button(footer,text='GitHub',command=lambda:webbrowser.open_new_tab(GITHUB_URL))
     github.pack(side='right')
+    update = ttk.Button(footer,command=lambda:webbrowser.open_new_tab(available_release()['url']))
 
     def tr(ru,en):
         return en if language=='en' else ru
 
     def translate():
         selector.current(int(language=='en'))
+        if available_release():
+            update.configure(text=tr('Обновление','Update')+' '+available_release()['tag'])
         heading.configure(text=tr('Локальный сервер запущен','Local server running'))
         intro.configure(text=tr('Откройте ссылку в браузере на этом компьютере.',
                                 'Open this link in any browser on this computer.'))
@@ -556,6 +576,7 @@ def launcher(url):
     hint(address,'Адрес доступен только на этом компьютере.','This address works only on this computer.')
     hint(launch,'Открыть ссылку в системном браузере.','Open the link in your default browser.')
     hint(clipboard,'Скопировать адрес для другого браузера.','Copy the address to use in another browser.')
+    hint(update,'Открыть новый релиз на GitHub.','Open the new release on GitHub.')
     hint(github,'Открыть репозиторий на GitHub.','Open the repository on GitHub.')
     hint(quit_button,'Завершить расчёт и отключить все вкладки.','Stop the calculation and disconnect all tabs.')
     selector.bind('<<ComboboxSelected>>',choose)
@@ -584,11 +605,14 @@ if __name__=='__main__':
     host = '127.0.0.1:'+str(server.server_port)
     url = f'http://{host}/{token}/index.html'
     if '--self-test' in sys.argv:
+        if 'GITHUB_REF' in os.environ and BUILD_TAG!=build_tag(os.environ['GITHUB_REF']):
+            sys.exit(4)
         from urllib.request import urlopen
         threading.Thread(target=server.serve_forever,daemon=True).start()
         for asset in ('index.html','app.js','lang.js','style.css'):
             data = urlopen(url.replace('index.html',asset),timeout=10).read()
-            if not data or (asset=='index.html' and escape(GITHUB_URL).encode('utf8') not in data):
+            if not data or (asset=='index.html' and any(escape(x).encode('utf8') not in data
+                                                         for x in (AUTHOR,GITHUB_URL,DISPLAY_VERSION))):
                 sys.exit(2)
         if len(sys.argv)>2:
             test = Vehicle(Path(sys.argv[2]).read_bytes())
@@ -602,6 +626,8 @@ if __name__=='__main__':
         server.shutdown()
         server.server_close()
         sys.exit(0)
+    if BUILD_TAG:
+        threading.Thread(target=check_release,daemon=True).start()
     if '--headless' in sys.argv:
         print(url,flush=True)
         server.timeout = 1

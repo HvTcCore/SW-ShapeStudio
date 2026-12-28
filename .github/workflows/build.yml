@@ -44,7 +44,7 @@ jobs:
         id: ver
         shell: bash
         run: |
-          version=$(awk -F"'" '/ProductVersion/ {print $4}' version_info.txt)
+          version=$(python -B project.py --version | tr -d '\r')
           test -n "$version"
           echo "name=ShapeStudio-$version-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
 

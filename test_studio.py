@@ -1,4 +1,7 @@
 import unittest
+import json
+import updates
+import project
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import studio
@@ -15,6 +18,50 @@ from f2_optimize import spans
 
 def components(raw):
     return Counter(raw[a:b] for a,b in spans(raw))
+
+
+class TestReleases(unittest.TestCase):
+    def test_metadata(self):
+        self.assertEqual(project.build_version(''),project.VERSION)
+        for tag in ('ShSt-v3.12.8','v3.12.8'):
+            number = project.build_version(tag)
+            self.assertEqual(number,'3.12.8')
+            info = project.windows_info(number)
+            self.assertIn('filevers=(3, 12, 8, 0), prodvers=(3, 12, 8, 0)',info)
+            self.assertIn("StringStruct('ProductVersion', '3.12.8')",info)
+            self.assertIn("StringStruct('FileVersion', '3.12.8.0')",info)
+            self.assertIn(project.AUTHOR,info)
+
+    def test_build_tag(self):
+        self.assertEqual(project.build_tag('refs/tags/ShSt-v1.7.1'),'ShSt-v1.7.1')
+        self.assertEqual(project.build_tag('refs/tags/v1.7.1'),'v1.7.1')
+        for ref in ('','refs/heads/ShSt-v1.7.1','refs/heads/v1.7.1','refs/tags/1.7.1',
+                    'refs/tags/v1.7.1-rc1','refs/tags/ShSt-v1.7.1-beta'):
+            self.assertEqual(project.build_tag(ref),'')
+
+    @patch('updates.urlopen')
+    def test_latest_release(self,fetch):
+        def check(tag,current='ShSt-v1.7.1',**extra):
+            data = dict(tag_name=tag,**extra)
+            fetch.return_value.__enter__.return_value.read.return_value = json.dumps(data).encode()
+            return updates.latest(current)
+        self.assertIsNone(updates.latest(''))
+        fetch.assert_not_called()
+        result = check('ShSt-v1.7.7')
+        self.assertEqual(result['url'],project.GITHUB_URL+'/releases/tag/ShSt-v1.7.7')
+        self.assertEqual(fetch.call_args.args[0].full_url,project.LATEST_URL)
+        self.assertTrue(check('v1.7.7')['url'].endswith('/releases/tag/v1.7.7'))
+        self.assertEqual(check('ShSt-v1.7.7',current='v1.7.1'),result)
+        self.assertEqual(check('v1.7.10',current='v1.7.9')['tag'],'v1.7.10')
+        self.assertIsNone(check('v1.7.1'))
+        self.assertIsNone(check('ShSt-v1.7.1',current='v1.7.1'))
+        self.assertGreater(project.version('ShSt-v1.7.10'),project.version('ShSt-v1.7.9'))
+        for tag in ('ShSt-v1.7.1','ShSt-v1.6.10','Other-v9.0.0','ShSt-v2.0.0-rc',None):
+            self.assertIsNone(check(tag))
+        self.assertIsNone(check('ShSt-v1.7.7',draft=True))
+        self.assertIsNone(check('ShSt-v1.7.7',prerelease=True))
+        fetch.side_effect = TimeoutError()
+        self.assertIsNone(updates.latest('ShSt-v1.7.1'))
 
 
 class TestVehicleXML(unittest.TestCase):

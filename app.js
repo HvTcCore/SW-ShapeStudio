@@ -1040,9 +1040,24 @@ async function post(r,body=''){
  if(!res.ok)throw Error((await res.json()).error||t('Ошибка запроса'));
  return res;
 }
+let releaseTimer;
+function showRelease(){
+ const link=$('releaseLink');
+ if(link.dataset.tag)link.textContent='↑ '+t('Обновление')+' '+link.dataset.tag;
+}
 async function ping(){
  const data=await (await post('ping')).json();
  if(!busy&&!savingLanguage&&data.language!==lang())setLanguage(data.language);
+ clearTimeout(releaseTimer);
+ if(data.checking)releaseTimer=setTimeout(()=>ping().catch(()=>{}),1500);
+ if(data.buildTag){
+  $('buildTag').textContent=data.buildTag;
+ }
+ if(data.update){
+  const link=$('releaseLink');
+  link.href=data.update.url;link.dataset.tag=data.update.tag;
+  showRelease();link.hidden=false;
+ }
  $('path').textContent=data.ok?data.path:t('Укажите папку игры');
  $('path').style.color=data.ok?'':'#ffa585';
 }
@@ -1185,7 +1200,7 @@ const bodyLabel=b=>t('Тело')+' '+b.id+' · '+fmt(b.size);
 function setLanguage(code){
  document.documentElement.lang=code;
  $('language').value=code;
- translateLabels();
+ translateLabels();showRelease();
  bodies.forEach((b,i)=>$('body').options[i].textContent=bodyLabel(b));
  controls();
  if(model){

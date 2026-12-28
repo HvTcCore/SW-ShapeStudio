@@ -1,20 +1,20 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 7, 3, 0), prodvers=(1, 7, 3, 0),
+    filevers={parts}, prodvers={parts},
     mask=0x3f, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)
   ),
   kids=[
     StringFileInfo([
       StringTable('040904B0', [
-        StringStruct('CompanyName', 'HvTcCore'),
+        StringStruct('CompanyName', {author!r}),
         StringStruct('FileDescription', 'Shape Studio for Stormworks'),
-        StringStruct('FileVersion', '1.7.6.0'),
+        StringStruct('FileVersion', '{version}.0'),
         StringStruct('InternalName', 'ShapeStudio'),
-        StringStruct('LegalCopyright', '© HvTcCore · AGPLv3'),
+        StringStruct('LegalCopyright', {copyright!r}),
         StringStruct('Comments', 'GNU Affero General Public License v3 (AGPLv3)'),
         StringStruct('OriginalFilename', 'ShapeStudio.exe'),
         StringStruct('ProductName', 'Shape Studio'),
-        StringStruct('ProductVersion', '1.7.6')
+        StringStruct('ProductVersion', '{version}')
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
