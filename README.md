@@ -17,6 +17,10 @@ The two tools work independently. Click a cell to inspect it, press `F` to fly t
 
 Shape Studio runs a local server. Use one browser tab at a time. Closing the tab leaves the server running. To stop it, click **Exit** or close the launcher window.
 
+## Screenshots
+<img width="1000" height="603" alt="Снимок экрана 2026-12-28 142342" src="https://github.com/user-attachments/assets/2f5f7ccb-5997-4aa9-b311-6370e1abe848" />
+<img width="1000" height="603" alt="Снимок экрана 2026-12-28 142356" src="https://github.com/user-attachments/assets/fde8cc0d-b30c-4aba-b9cf-34b2d1e1c624" />
+
 ## Limitations
 
 The preview uses the vehicle XML and the game's component definitions. Shapes may differ from the in-game F2 view after spawning, especially around slopes and blocks with custom transforms. Bodies appear in their editor positions. Joint movement and damage are not simulated.
