@@ -435,7 +435,7 @@ def launcher(url):
 
     root = tk.Tk()
     root.withdraw()
-    root.title('Shape Studio 1.7.1')
+    root.title('Shape Studio 1.7.3')
     root.resizable(False,False)
     panel = ttk.Frame(root,padding=18)
     panel.pack(fill='both',expand=True)
@@ -560,7 +560,7 @@ if __name__=='__main__':
             test = Vehicle(Path(sys.argv[2]).read_bytes())
             options = dict(body=0,whole=True,axis='x',center=0,anchor=[],mode='both',
                            trials=12,weight=300,unpaired=.8,single_cost=.4,seed=42)
-            flags = dict(unmirror=True,cubes=True,signs=True,weightBlocks=True)
+            flags = dict(unmirror=True,cubes=True,signs=True,weightBlocks=True,pipes=True)
             test.run(dict(options,action='clean',blocks=flags),lambda data:None,stop)
             test.run(dict(options,action='run'),lambda data:None,stop)
             if len(test.export())!=len(test.raw):

@@ -83,6 +83,38 @@ class TestStudio(unittest.TestCase):
         run('restore',True)
         self.assertEqual(self.v.export(),order)
 
+    def test_pipe_ports_and_colors(self):
+        from itertools import permutations
+        folder = find_defs()
+        flags = dict(unmirror=True,pipes=True)
+        for name in blocks.PIPES:
+            text = (find_defs()/(name+'.xml')).read_text(encoding='utf-8-sig')
+            faces = ET.fromstring(text[text.index('<surfaces>'):text.index('</surfaces>')+11]).findall('surface')
+            def paint(m,colors):
+                return {(f2.rotate(f2.xyz(f.find('position').attrib),m),
+                         f2.rotate(blocks.NORMALS[int(f.get('orientation',0))],m),
+                         f.get('trans_type','0'),f.get('shape')):color
+                        for f,color in zip(faces,colors,strict=True)}
+            sc = ','.join(map(str,[len(faces),*range(len(faces))]))
+            c = ET.fromstring(f'<c d="{name}" t="1"><o sc="{sc}"/></c>')
+            self.assertEqual(blocks.plan(c,folder,dict(flags,pipes=False))[0],'other')
+            c.find('o').set('r','2,0,0,0,1,0,0,0,1')
+            self.assertEqual(blocks.plan(c,folder,flags)[0],'custom')
+            for axes in permutations(blocks.NORMALS,3):
+                m = sum(axes,())
+                if not blocks.rotation(m):
+                    continue
+                c.find('o').set('r',','.join(map(str,m)))
+                for t in range(1,8):
+                    c.set('t',str(t))
+                    state,edits = blocks.plan(c,folder,flags)
+                    self.assertEqual(state,'change')
+                    self.assertIsNone(edits['t'])
+                    new = tuple(map(int,edits.get('r',c.find('o').get('r')).split(',')))
+                    self.assertTrue(blocks.rotation(new))
+                    self.assertEqual(paint(blocks.flip(m,t),sc.split(',')[1:]),
+                                     paint(new,edits.get('sc',sc).split(',')[1:]))
+
     def test_reflection_pairs(self):
         flags = dict(unmirror=True,cubes=True,signs=True,weightBlocks=True)
         for name in blocks.ASYMMETRIC:

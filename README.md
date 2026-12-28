@@ -9,7 +9,7 @@ The interface is available in English and Russian.
 1. Extract the release archive and run `ShapeStudio.exe` on Windows or `./ShapeStudio` on Linux. Prebuilt versions do not require Python.
 2. Click **Open in browser**. Use a browser with WebGL 2 support. If the game isn't detected, click **Stormworks folder** and select the game directory or its `rom/data/definitions` subdirectory.
 3. Drag a vehicle XML file into the browser or click **Open XML**. On Windows, vehicles are stored in `%APPDATA%\Stormworks\data\vehicles`. Clear **Whole vehicle** to work on a single body.
-4. In **Blocks**, review the proposed rotation and mirror changes. Click **Apply** to include them in the saved copy.
+4. In **Blocks**, review the proposed rotation and mirror changes. Enable **Pipes** to include exposed and enclosed pipes. Click **Apply** to include them in the saved copy.
 5. In **F2 shapes**, choose a symmetry axis and run the optimizer. Compare the results using **Before** and **After**.
 6. Click **Save a copy** and spawn the saved vehicle in Stormworks to check the result.
 

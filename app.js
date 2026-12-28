@@ -542,7 +542,7 @@ function controls(lock=false,running=false){
  $('run').classList.toggle('stop',running);
  $('physics').disabled=$('blocks').disabled=lock;
  $('paired').disabled=blockView;
- $('signs').disabled=lock||!$('unmirror').checked;
+ $('pipes').disabled=$('signs').disabled=lock||!$('unmirror').checked;
  $('run').dataset.help=blockView?'applyBlocks':'run';
  $('reset').dataset.help=blockView?'undoBlocks':'reset';
  if(blockView){
@@ -612,7 +612,7 @@ async function view(action,fresh=false){
   const opts={action,whole:$('whole').checked,body:num('body'),axis:val('axis'),center:num('center'),autoCenter:$('auto').checked,mode:val('mode'),weight:num('weight'),
    trials:num('trials'),unpaired:num('unpaired'),single_cost:num('single'),seed:num('seed'),anchor:anchors.map(i=>model.points[i].slice(0,3))};
   if(blockView){
-   opts.blocks=Object.fromEntries(['cubes','signs','weightBlocks','unmirror'].map(id=>[id,$(id).checked]));
+   opts.blocks=Object.fromEntries(['cubes','signs','weightBlocks','pipes','unmirror'].map(id=>[id,$(id).checked]));
    Object.assign(opts,{trials:1,seed:0,single_cost:0,unpaired:0,weight:0});
   }
   if(!Number.isInteger(opts.trials)||opts.trials<1||!Number.isInteger(opts.seed))throw Error(t('Попытки и Seed должны быть целыми числами'));

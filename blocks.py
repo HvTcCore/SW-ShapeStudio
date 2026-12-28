@@ -5,6 +5,13 @@ from functools import lru_cache
 from f2_optimize import I, rotate, spans, xyz, attrs
 
 CUBES = {'01_block','01_block_weight'}
+# Local reflections that preserve the pipe ports. The corner swaps -X and +Z.
+PIPE_SYMMETRY = {
+    'straight':4, 'angle':4, 'corner':0, 't':4,
+    't_corner':2, 'cross':4, 'cross_corner':1, 'omni':1
+}
+PIPES = {prefix+kind:axis for prefix in ('trans_','trans_block_')
+         for kind,axis in PIPE_SYMMETRY.items()}
 ASYMMETRIC = {'12_pyramid_2x4','15_invpyramid_2x4'}
 SLOPES = {
     '02_wedge','05_wedge_2','08_wedge_4',
@@ -30,6 +37,9 @@ def flip(m,bits):
 def symmetry(name,bits):
     if bits.bit_count()%2==0:
         return I
+    if name in PIPES:
+        axis = PIPES[name]
+        return flip(I,axis) if axis else (0,0,-1,0,1,0,-1,0,0)
     if name in CUBES:
         return flip(I,bits)
     if name=='sign':
@@ -49,9 +59,18 @@ def surfaces(folder,name):
         face = attrs(tag)
         kind = int(face['shape'])
         # Each cut cell has a single oblique face.
-        normal = NORMALS[int(face['orientation'])] if kind<=5 or 9<=kind<=20 else None
-        faces.append((xyz(attrs(pos)),normal))
+        port = None
+        if name in PIPES:
+            port = int(face.get('trans_type',0))
+            if (kind,port) not in ((3,1),(1,0)):
+                raise ValueError(name)
+            normal = NORMALS[int(face.get('orientation',0))]
+        else:
+            normal = NORMALS[int(face['orientation'])] if kind<=5 or 9<=kind<=20 else None
+        faces.append((xyz(attrs(pos)),normal,port))
     if not faces or len(faces)!=len(re.findall(r'<surface\b',text)):
+        raise ValueError(name)
+    if name in PIPES and sum(port for _,_,port in faces)<2:
         raise ValueError(name)
     return tuple(faces)
 
@@ -59,7 +78,7 @@ def surfaces(folder,name):
 @lru_cache(maxsize=512)
 def face_order(faces,old,new):
     def keys(m):
-        return [(rotate(p,m),rotate(n,m) if n else None) for p,n in faces]
+        return [(rotate(p,m),rotate(n,m) if n else None,port) for p,n,port in faces]
     index = {k:i for i,k in enumerate(keys(old))}
     order = tuple(index[k] for k in keys(new))
     if sorted(order)!=list(range(len(faces))):
@@ -70,7 +89,10 @@ def face_order(faces,old,new):
 def plan(c,folder,options):
     name = c.get('d','01_block')
     cube = name in CUBES
-    if name not in SLOPES and name not in ASYMMETRIC and not cube and name!='sign':
+    if name in PIPES:
+        if not options.get('pipes') or not options['unmirror']:
+            return 'other',{}
+    elif name not in SLOPES and name not in ASYMMETRIC and not cube and name!='sign':
         return 'other',{}
     if (name=='sign' and not options['signs']) or (name=='01_block_weight' and not options['weightBlocks']):
         return 'other',{}

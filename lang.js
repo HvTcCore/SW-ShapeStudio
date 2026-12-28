@@ -16,6 +16,7 @@ const english={
 
  'Фигуры F2':'F2 shapes',
  'Блоки':'Blocks',
+ 'Трубы':'Pipes',
  'Убрать отражения':'Remove mirroring',
  'Сбросить поворот кубов':'Reset cube rotation',
  'Грузовые кубы':'Weight blocks',
@@ -183,6 +184,7 @@ const help={
  unmirror:['Заменить отражения поворотом с сохранением формы и окраски. Для пирамид 1×2×4 убираются только пары отражений.','Replace mirrors with rotations while keeping geometry and paint. Only pairs of mirrors can be removed from 1×2×4 pyramids.'],
  cubes:['Установить единичную матрицу на обычных кубах. Цвета останутся на тех же сторонах.','Set standard cubes to the identity rotation. Face colors stay on the same sides.'],
  signs:['При снятии отражения сохранить направление индикатора и оба рисунка 9×9.','Keep the indicator facing and both 9×9 images when removing mirrors.'],
+ pipes:['Убрать отражения у обычных и закрытых труб, сохранив положение и направление портов и цвета граней.','Remove mirrors from exposed and enclosed pipes while preserving port positions, directions and face colors.'],
  weightBlocks:['Применить выбранные операции и к грузовым кубам.','Include weight blocks in the selected operations.'],
  legend:['Цвета относятся к компонентам. Свои матрицы и блоки с неизвестной разметкой пропускаются.','Colors represent components. Custom matrices and unknown layouts are skipped.'],
  applyBlocks:['Применить к показанным телам в памяти и проверить физические ячейки. Для записи нажмите «Сохранить копию».','Apply to displayed bodies in memory and verify physics cells. Use Save a copy to write the XML.'],
