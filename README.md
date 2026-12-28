@@ -23,7 +23,9 @@ Shape Studio runs a local server. Use one browser tab at a time. Closing the tab
 
 ## Limitations
 
-The preview uses the vehicle XML and the game's component definitions. Shapes may differ from the in-game F2 view after spawning, especially around slopes and blocks with custom transforms. Bodies appear in their editor positions. Joint movement and damage are not simulated.
+- The preview uses the vehicle XML and the game's component definitions. Shapes may differ from the in-game F2 view after spawning, especially around slopes and blocks with custom transforms. Bodies appear in their editor positions. Joint movement and damage are not simulated.
+- Tool doesn't have support for components from mods (if they not added directly in game folder like usial components).
+- For now, "Blocks" section not touching XML-ed components to avoid possible vehicle damage.
 
 ## Run and build from source
 
