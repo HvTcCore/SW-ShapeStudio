@@ -1,0 +1,59 @@
+# Shape Studio
+
+Shape Studio previews collision shapes for Stormworks: Build and Rescue vehicles. It can reorder blocks to reduce the number of shapes and remove redundant rotations and mirror flags. Changes are saved to a separate XML file.
+
+The interface is available in English and Russian.
+
+## Quick start
+
+1. Extract the release archive and run `ShapeStudio.exe` on Windows or `./ShapeStudio` on Linux. Prebuilt versions do not require Python.
+2. Click **Open in browser**. Use a browser with WebGL 2 support. If the game isn't detected, click **Stormworks folder** and select the game directory or its `rom/data/definitions` subdirectory.
+3. Drag a vehicle XML file into the browser or click **Open XML**. On Windows, vehicles are stored in `%APPDATA%\Stormworks\data\vehicles`. Clear **Whole vehicle** to work on a single body.
+4. In **Blocks**, review the proposed rotation and mirror changes. Click **Apply** to include them in the saved copy.
+5. In **F2 shapes**, choose a symmetry axis and run the optimizer. Compare the results using **Before** and **After**.
+6. Click **Save a copy** and spawn the saved vehicle in Stormworks to check the result.
+
+The two tools work independently. Click a cell to inspect it, press `F` to fly to it, and press `Esc` to return to the previous view. Hover over a control for help.
+
+Shape Studio runs a local server. Use one browser tab at a time. Closing the tab leaves the server running. To stop it, click **Exit** or close the launcher window.
+
+## Limitations
+
+The preview uses the vehicle XML and the game's component definitions. Shapes may differ from the in-game F2 view after spawning, especially around slopes and blocks with custom transforms. Bodies appear in their editor positions. Joint movement and damage are not simulated.
+
+## Run and build from source
+
+Run the commands from the project directory. Close the launcher after testing the app to continue with the build.
+
+### Windows (PowerShell)
+
+Install Python 3.12 with Tkinter.
+
+```powershell
+python studio.py
+python -m pip install -r requirements-build.txt
+.\build.cmd
+```
+
+Run the built application with `.\dist\ShapeStudio.exe`.
+
+### Linux (Ubuntu 24.04, Bash)
+
+```bash
+sudo apt install python3 python3-tk python3-venv binutils
+python3 -m venv .venv
+source .venv/bin/activate
+python3 studio.py
+python3 -m pip install -r requirements-build.txt
+bash build.sh
+```
+
+Run the built application with `./dist/ShapeStudio`. The launcher requires a graphical desktop session.
+
+### Tests
+
+Run `python -B -m unittest -v`. Tests that require Stormworks component definitions are skipped if the game folder hasn't been configured or detected.
+
+## License
+
+[GNU AGPLv3](LICENSE).

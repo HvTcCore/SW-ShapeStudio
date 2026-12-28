@@ -1,0 +1,17 @@
+/build/
+/dist/
+/results/
+/docs/
+/benchmark.py
+/test_reference.py
+*.exe
+*.spec
+*.xml
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

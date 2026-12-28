@@ -1,0 +1,102 @@
+name: Build
+
+on:
+  push:
+    branches: [master, main]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: windows-x64
+          - runner: ubuntu-24.04
+            platform: linux-x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.12'
+
+      - name: Prepare Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-tk binutils
+          /usr/bin/python3 -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: |
+          version=$(awk -F"'" '/ProductVersion/ {print $4}' version_info.txt)
+          test -n "$version"
+          echo "name=ShapeStudio-$version-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies and run tests
+        run: |
+          python -m pip install -r requirements-build.txt
+          python -c "import tkinter"
+          python -B -m unittest -v
+
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call build.cmd
+
+      - name: Build Linux
+        if: runner.os == 'Linux'
+        run: bash build.sh
+
+      - name: Package
+        shell: bash
+        env:
+          NAME: ${{ steps.ver.outputs.name }}
+        run: |
+          mkdir packages
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -m zipfile -c "packages/$NAME.zip" dist/ShapeStudio.exe README.md LICENSE
+          else
+            tar -czf "packages/$NAME.tar.gz" README.md LICENSE -C dist ShapeStudio
+          fi
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.ver.outputs.name }}
+          path: packages/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            packages/*.zip
+            packages/*.tar.gz
+          fail_on_unmatched_files: true
