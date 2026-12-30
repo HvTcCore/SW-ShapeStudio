@@ -373,7 +373,7 @@ function hideHelp(){
  owner=null;
 }
 function showHelp(e){
- const el=e.target.closest('[data-help]');
+ const el=e.target.closest?.('[data-help]')||null;
  if(e.type==='focusin'){
   if(!tabFocus)return;
   tabFocus=false;

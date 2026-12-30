@@ -624,7 +624,7 @@ function flyFrame(now){
  frame=requestAnimationFrame(flyFrame);
 }
 window.addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]')||e.target.closest('#logDock,.grip'))return;
+ if(!(e.target instanceof Element)||document.querySelector('dialog[open]')||e.target.closest('#logDock,.grip'))return;
  if(e.ctrlKey||e.altKey||e.metaKey||!model)return;
  if(e.code==='Escape'){setFlight(false);return}
  if(e.target.matches('input:not([type=range]):not([type=checkbox]),textarea,select,[contenteditable]'))return;
